@@ -1,0 +1,155 @@
+`recipes_2` 프로젝트(Next.js, TypeScript, Tailwind CSS, shadcn/ui 구조)에서 **디자인/UI 레이아웃만** 구성해 줘. (기능 로직, AI API 호출, 로그인/인증, localStorage/DB 저장 구현 금지)
+
+[참고 디자인 & 컴포넌트]
+- 아래 `hero-section-01` 구조를 참고하되, 브랜드/문구는 "털어먹자" 한국어로 변경
+- `screen.png`, `DESIGN.md`가 프로젝트에 있다면 색상·토큰·폰트를 맞춰 반영
+- shadcn/ui 또는 `components/ui`(또는 `src/components/ui`) 경로가 다르면 세팅 방법과 `ui/` 폴더 분리 이유를 짧게 안내
+- `npm install lucide-react` 필요 시 설치 안내
+
+[필수 요구사항]
+- 로그인 버튼/모달 없음
+- 주요 탭은 딱 5개(시각적 탭 전환 UI만):
+  1. 재고 레시피 추천 (내 냉장고 재료 최대 활용)
+  2. 유통기한 임박 재료 소진 레시피 추천
+  3. 나의 냉장고 (**초기 빈 상태**, 미리보기/샘플 카드 없음)
+  4. 내 수제 레시피함
+  5. 찜 목록 ("수정해 수제레시피로 승격" 버튼 및 정적 수정/승격 모달 UI 포함)
+- 390px(모바일) / 1280px(데스크톱)에서 5개 탭이 겹치거나 잘리지 않게 구성
+
+[참고 컴포넌트 코드]
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { MenuIcon, XIcon } from 'lucide-react'
+
+export type MainTabKey =
+  | 'inventory-recipe'
+  | 'expiring-recipe'
+  | 'my-fridge'
+  | 'my-recipes'
+  | 'wishlist'
+
+const tabs: { key: MainTabKey; label: string }[] = [
+  { key: 'inventory-recipe', label: '재고 레시피 추천' },
+  { key: 'expiring-recipe', label: '유통기한 임박 소진' },
+  { key: 'my-fridge', label: '나의 냉장고' },
+  { key: 'my-recipes', label: '내 수제 레시피함' },
+  { key: 'wishlist', label: '찜 목록' }
+]
+
+const btnClass =
+  'bg-primary text-primary-foreground hover:bg-primary/80 inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-all active:translate-y-px'
+
+export default function HeroSection01({
+  activeTab: controlledTab,
+  onSelectTab
+}: {
+  activeTab?: MainTabKey
+  onSelectTab?: (tab: MainTabKey) => void
+}) {
+  const [internalTab, setInternalTab] = useState<MainTabKey>('my-fridge')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const activeTab = controlledTab ?? internalTab
+
+  const handleSelect = (tab: MainTabKey) => {
+    setInternalTab(tab)
+    onSelectTab?.(tab)
+  }
+
+  return (
+    <div className='bg-background text-foreground min-h-screen'>
+      <header className='bg-background sticky top-0 z-50 border-b'>
+        <div className='mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4'>
+          <button
+            type='button'
+            onClick={() => handleSelect('my-fridge')}
+            className='text-xl font-bold whitespace-nowrap'
+          >
+            털어먹자
+          </button>
+
+          <nav className='hidden items-center gap-1 lg:flex'>
+            {tabs.map(tab => (
+              <button
+                key={tab.key}
+                type='button'
+                onClick={() => handleSelect(tab.key)}
+                className={
+                  activeTab === tab.key
+                    ? `${btnClass} h-8 px-3`
+                    : 'text-muted-foreground hover:text-primary rounded-lg px-3 py-1.5 text-sm whitespace-nowrap'
+                }
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className='flex items-center gap-2'>
+            <button
+              type='button'
+              onClick={() => handleSelect('my-fridge')}
+              className={btnClass}
+            >
+              냉장고 열기
+            </button>
+            <button
+              type='button'
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(v => !v)}
+              className='border-border inline-flex size-9 items-center justify-center rounded-lg border lg:hidden'
+            >
+              {menuOpen ? <XIcon className="size-4"/> : <MenuIcon className="size-4"/>}
+              <span className='sr-only'>메뉴</span>
+            </button>
+          </div>
+        </div>
+
+        {menuOpen && (
+          <div className='bg-background border-t px-4 py-2 lg:hidden'>
+            <div className='flex flex-col gap-1'>
+              {tabs.map(tab => (
+                <button
+                  key={tab.key}
+                  type='button'
+                  onClick={() => {
+                    handleSelect(tab.key)
+                    setMenuOpen(false)
+                  }}
+                  className='hover:bg-accent rounded-md px-3 py-2 text-left text-sm'
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <section className='mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 pt-10 text-center'>
+        <span className='bg-muted rounded-full border px-3 py-1 text-xs'>
+          로그인 없이 바로 · 빈 냉장고 시작
+        </span>
+        <h1 className='text-3xl font-bold sm:text-5xl'>
+          냉장고 속 재료, 남김없이 털어먹자!
+        </h1>
+        <p className='text-muted-foreground max-w-2xl text-sm sm:text-base'>
+          5개 탭 레이아웃과 찜 목록에서 수정해 내 수제 레시피함으로 승격하는 화면 구성을 확인하세요.
+        </p>
+        <button
+          type='button'
+          onClick={() => handleSelect('my-fridge')}
+          className={btnClass}
+        >
+          나의 냉장고 보기
+        </button>
+        <img
+          src='[https://cdn.21st.dev/assets/mirror/9e/9e4feb3e73be27027db03dffc4f83b48115d7c52af67a670e182ae5b7a308a11.png](https://cdn.21st.dev/assets/mirror/9e/9e4feb3e73be27027db03dffc4f83b48115d7c52af67a670e182ae5b7a308a11.png)'
+          alt='털어먹자 요리 예시'
+          className='h-56 w-full rounded-xl object-cover sm:h-72'
+        />
+      </section>
+    </div>
+  )
+}
